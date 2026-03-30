@@ -9,10 +9,12 @@ import com.eventzen.backend.repository.UserRepository;
 import com.eventzen.backend.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.client.RestTemplate;
 
@@ -27,6 +29,9 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+
+    @Value("${email.service.url}")
+    private String emailServiceUrl;
 
     public void register(RegisterRequest request) {
         log.info("Registering user with email: {}", request.getEmail());
@@ -47,7 +52,7 @@ public class AuthService {
 
         try {
             RestTemplate restTemplate = new RestTemplate();
-            String url = "http://localhost:5000/api/email/send";
+            String url = emailServiceUrl + "/api/email/send";
 
             Map<String, String> body = new HashMap<>();
             body.put("email", user.getEmail());
@@ -60,7 +65,7 @@ public class AuthService {
             HttpEntity<Map<String, String>> requestEntity = new HttpEntity<>(body, headers);
             restTemplate.postForObject(url, requestEntity, String.class);
             log.info("Welcome email sent to: {}", user.getEmail());
-        } catch (Exception e) {
+        } catch (RestClientException e) {
             log.error("Email service failed for user {}: {}", user.getEmail(), e.getMessage());
         }
     }

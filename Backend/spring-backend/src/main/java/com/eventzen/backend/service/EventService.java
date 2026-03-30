@@ -11,6 +11,7 @@ import com.eventzen.backend.repository.EventRepository;
 import com.eventzen.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -39,6 +40,9 @@ public class EventService {
     private final EventRepository eventRepository;
     private final AttendeeService attendeeService;
     private final UserRepository userRepository;
+
+    @Value("${email.service.url}")
+    private String emailServiceUrl;
 
     public List<EventResponse> getAll() {
         log.info("Fetching all events");
@@ -86,7 +90,7 @@ public class EventService {
     private void sendEventNotification(Event event) {
         try {
             RestTemplate restTemplate = new RestTemplate();
-            String url = "http://localhost:5000/api/email/send";
+            String url = emailServiceUrl + "/api/email/send";
 
             Map<String, String> body = new HashMap<>();
             body.put("email", "admin@eventzen.com"); // Or get from config

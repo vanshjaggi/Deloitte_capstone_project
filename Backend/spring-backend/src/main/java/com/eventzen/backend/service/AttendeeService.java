@@ -10,12 +10,14 @@ import com.eventzen.backend.repository.AttendeeRepository;
 import com.eventzen.backend.repository.EventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClientException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +31,9 @@ public class AttendeeService {
     private final AttendeeRepository attendeeRepository;
     private final EventRepository eventRepository;
     private final com.eventzen.backend.repository.UserRepository userRepository;
+
+    @Value("${email.service.url}")
+    private String emailServiceUrl;
 
     public AttendeeResponse create(AttendeeRequest req) {
         log.info("Registering attendee: {} for event ID: {}", req.getEmail(), req.getEventId());
@@ -68,7 +73,7 @@ public class AttendeeService {
     private void sendConfirmationEmail(Attendee attendee) {
         try {
             RestTemplate restTemplate = new RestTemplate();
-            String url = "http://localhost:5000/api/email/send";
+            String url = emailServiceUrl + "/api/email/send";
 
             Map<String, String> body = new HashMap<>();
             body.put("email", attendee.getEmail());
@@ -80,8 +85,8 @@ public class AttendeeService {
 
             HttpEntity<Map<String, String>> requestEntity = new HttpEntity<>(body, headers);
             restTemplate.postForObject(url, requestEntity, String.class);
-        } catch (Exception e) {
-            System.out.println("Email service failed: " + e.getMessage());
+        } catch (RestClientException e) {
+            log.warn("Email service failed for attendee {}: {}", attendee.getId(), e.getMessage());
         }
     }
 
