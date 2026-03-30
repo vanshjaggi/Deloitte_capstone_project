@@ -60,7 +60,9 @@ export default function SignUp() {
   return (
     <div style={styles.container}>
       <div style={styles.form}>
-        <h2>Sign Up</h2>
+        <p style={styles.eyebrow}>Create your account</p>
+        <h2 style={styles.title}>Sign Up</h2>
+        <p style={styles.copy}>Join EventZen to publish events, manage bookings, and keep your schedule in sync.</p>
         {error && <div style={styles.error}>{error}</div>}
         <form onSubmit={handleSubmit}>
           <input
@@ -117,39 +119,59 @@ const styles = {
     justifyContent: "center",
     alignItems: "center",
     minHeight: "80vh",
+    padding: "2rem",
+    background: "linear-gradient(180deg, #fff9f3 0%, #f5f9ff 100%)",
   },
   form: {
     width: "100%",
-    maxWidth: "400px",
+    maxWidth: "460px",
     padding: "2rem",
-    border: "1px solid #ddd",
-    borderRadius: "8px",
-    backgroundColor: "#f9f9f9",
+    border: "1px solid #dde6ef",
+    borderRadius: "24px",
+    background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+    boxShadow: "0 18px 45px rgba(29, 44, 60, 0.08)",
+  },
+  eyebrow: {
+    margin: "0 0 0.35rem",
+    textTransform: "uppercase",
+    letterSpacing: "0.08em",
+    color: "#8c5b2d",
+    fontSize: "0.75rem",
+    fontWeight: 700,
+  },
+  title: {
+    margin: "0 0 0.45rem",
+    fontSize: "2rem",
+  },
+  copy: {
+    margin: "0 0 1.1rem",
+    color: "#586575",
   },
   input: {
     width: "100%",
     padding: "0.8rem",
     marginBottom: "1rem",
-    border: "1px solid #ddd",
-    borderRadius: "4px",
+    border: "1px solid #d7e0ea",
+    borderRadius: "12px",
     fontSize: "1rem",
     boxSizing: "border-box",
   },
   button: {
     width: "100%",
     padding: "0.8rem",
-    backgroundColor: "#27ae60",
+    backgroundColor: "#22313f",
     color: "#fff",
     border: "none",
-    borderRadius: "4px",
+    borderRadius: "12px",
     fontSize: "1rem",
     cursor: "pointer",
+    fontWeight: 700,
   },
   error: {
     color: "#e74c3c",
     marginBottom: "1rem",
     padding: "0.5rem",
     backgroundColor: "#fadbd8",
-    borderRadius: "4px",
+    borderRadius: "12px",
   },
 };

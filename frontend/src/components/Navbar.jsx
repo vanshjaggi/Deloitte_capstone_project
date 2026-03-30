@@ -17,7 +17,8 @@ export default function Navbar() {
     <nav style={styles.navbar}>
       <div style={styles.container}>
         <Link to="/" style={styles.logo}>
-          EventZen
+          <img src="/LOGO.png" alt="EventZen" style={styles.logoImage} />
+          <span style={styles.logoText}>EventZen</span>
         </Link>
 
         <button
@@ -81,6 +82,20 @@ const styles = {
     textDecoration: "none",
     fontSize: "1.5rem",
     fontWeight: "bold",
+    display: "flex",
+    alignItems: "center",
+    gap: "0.7rem",
+  },
+  logoImage: {
+    width: "42px",
+    height: "42px",
+    objectFit: "contain",
+    borderRadius: "10px",
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    padding: "0.2rem",
+  },
+  logoText: {
+    color: "#fff",
   },
   hamburger: {
     display: "none",
