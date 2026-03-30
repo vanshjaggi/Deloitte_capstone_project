@@ -44,7 +44,17 @@ Ensure the Spring Boot API is running on port 8080 and the Node mail service on 
 
 ## Environment Variables
 
-Create a `.env` file in this directory to override default API URLs:
+A `.env.example` is included. Copy it to `.env` to override default API URLs:
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+
+**Mac / Linux:**
+```bash
+cp .env.example .env
+```
 
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api
@@ -136,6 +146,25 @@ Frontend/
 - **Booking flow** — `EventDetails` → "Continue to checkout" → `Checkout` page calls `joinEvent` → redirects to `MyOrders`.
 - **Email actions** — Invite (single email) and Send Reminder (batch to all attendees) buttons on `EventDetails`, visible to event owner and admins. Calls the Node mail service via `mailApi.js`.
 - **Protected routes** — `ProtectedRoute` checks `AuthContext`; redirects unauthenticated users to `/login` and unauthorised roles to `/`.
+
+---
+
+## Docker
+
+This service is included in the root `docker-compose.yml`. The Vite build is run inside the container and served via the `serve` package on port 5173.
+
+```bash
+# From project root — start only the frontend
+docker compose up -d frontend
+
+# View logs
+docker compose logs -f frontend
+
+# Rebuild after code changes
+docker compose up -d --build frontend
+```
+
+> `VITE_API_BASE_URL` is passed as a build argument in the Compose file. If you need a different URL, update the `args` section in `docker-compose.yml`.
 
 ---
 

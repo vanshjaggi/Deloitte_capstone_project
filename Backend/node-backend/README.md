@@ -34,7 +34,21 @@ cd Backend/node-backend
 npm install
 ```
 
-Create a `.env` file in this directory:
+### Environment File
+
+A `.env.example` is included. Copy it to `.env` and fill in your credentials:
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+
+**Mac / Linux:**
+```bash
+cp .env.example .env
+```
+
+Then open `.env` and set your values:
 
 ```env
 PORT=5000
@@ -42,7 +56,7 @@ EMAIL=your-gmail-address@gmail.com
 PASSWORD=your-gmail-app-password
 ```
 
-> **Gmail App Password:** Regular Gmail passwords will not work if 2-Step Verification is enabled (which it must be). Generate an App Password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) and use that value for `PASSWORD`.
+> **Gmail App Password:** Regular Gmail passwords will not work if 2-Step Verification is enabled. Generate an App Password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) and use that value for `PASSWORD`.
 
 ---
 
@@ -144,6 +158,23 @@ The frontend calls this service via `src/services/mailApi.js`. Two scenarios tri
 | `PASSWORD` | Gmail App Password for authentication | `xxxx xxxx xxxx xxxx` |
 
 The SMTP transport is created once in `config/mailConfig.js` and shared across all requests.
+
+---
+
+## Docker
+
+This service is included in the root `docker-compose.yml`. It reads credentials from `Backend/node-backend/.env` via `env_file`.
+
+```bash
+# From project root — start only this service
+docker compose up -d node-backend
+
+# View logs
+docker compose logs -f node-backend
+
+# Rebuild after code changes
+docker compose up -d --build node-backend
+```
 
 ---
 

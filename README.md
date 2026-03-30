@@ -33,10 +33,17 @@ A full-stack event management system with admin and user roles, built as a Capst
 
 ```
 capstoneproject/
+├── docker-compose.yml          # Compose file — all 4 services
 ├── Frontend/                   # React + Vite application
+│   ├── Dockerfile
+│   └── .env.example
 ├── Backend/
 │   ├── spring-backend/         # Spring Boot REST API (port 8080)
+│   │   ├── Dockerfile
+│   │   └── .env.example
 │   └── node-backend/           # Node.js email service (port 5000)
+│       ├── Dockerfile
+│       └── .env.example
 ├── Database/                   # SQL scripts and schema files
 ├── Docs/
 │   ├── Diagrams/               # HLD.png, ER.png
@@ -63,6 +70,7 @@ capstoneproject/
 | Auth | JWT (java-jwt / jjwt), BCrypt |
 | API Docs | OpenAPI 3.0 (YAML) |
 | API Testing | Postman |
+| Deployment | Docker, Docker Compose |
 | Version Control | Git |
 | IDE | VS Code |
 
@@ -158,9 +166,133 @@ Application available at: **http://localhost:5173**
 
 ---
 
+## Environment Files
+
+Each service ships a `.env.example` file. Copy it to `.env` and fill in the values before running.
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item Backend\node-backend\.env.example Backend\node-backend\.env
+Copy-Item Backend\spring-backend\.env.example Backend\spring-backend\.env
+Copy-Item Frontend\.env.example Frontend\.env
+```
+
+**Mac / Linux:**
+```bash
+cp Backend/node-backend/.env.example Backend/node-backend/.env
+cp Backend/spring-backend/.env.example Backend/spring-backend/.env
+cp Frontend/.env.example Frontend/.env
+```
+
+Then open each `.env` and replace placeholder values:
+
+| File | Key fields to update |
+|---|---|
+| `Backend/node-backend/.env` | `EMAIL`, `PASSWORD` (Gmail App Password) |
+| `Backend/spring-backend/.env` | `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` |
+| `Frontend/.env` | `VITE_API_BASE_URL` (if not using default) |
+
+> **Gmail App Password:** Go to [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), generate a 16-character app password, and use that as `PASSWORD`. Your regular Gmail password will not work.
+
+---
+
+## Docker Setup
+
+Docker Compose starts all four services (MySQL, Spring, Node, Frontend) with a single command — no local Java, Maven, or MySQL installation required.
+
+### Prerequisites
+
+```bash
+docker --version          # Docker Desktop 4+ (Windows/Mac) or Docker Engine (Linux)
+docker compose --version  # Compose v2
+```
+
+### Quick Start
+
+1. Copy and fill in the Node `.env` (Docker reads it via `env_file`):
+   ```powershell
+   # Windows
+   Copy-Item Backend\node-backend\.env.example Backend\node-backend\.env
+   ```
+   Open `Backend/node-backend/.env` and set your Gmail credentials.
+
+2. Start all services (builds images on first run):
+   ```bash
+   docker compose up -d
+   ```
+
+3. Wait ~30 seconds for the MySQL health check, then verify:
+   ```bash
+   docker compose ps
+   ```
+   Expected: `mysql`, `spring-backend`, `node-backend`, `frontend` — all `running`.
+
+4. Access the application:
+
+   | Service | URL |
+   |---|---|
+   | Frontend | http://localhost:5173 |
+   | Spring Boot API | http://localhost:8080/api |
+   | Node Mail Service | http://localhost:5000 |
+
+### Docker Commands
+
+```bash
+# Real-time logs (all services)
+docker compose logs -f
+
+# Logs for a specific service
+docker compose logs -f spring-backend
+docker compose logs -f node-backend
+docker compose logs -f frontend
+docker compose logs -f mysql
+
+# Stop all services (data is preserved)
+docker compose down
+
+# Stop and remove volumes — WARNING: deletes all database data
+docker compose down -v
+
+# Rebuild images after code changes
+docker compose up -d --build
+
+# Rebuild only one service
+docker compose up -d --build spring-backend
+```
+
+### Accessing Containers
+
+```bash
+# MySQL shell
+docker exec -it capstoneproject-mysql-1 mysql -u root -pjaggi eventzen
+
+# Spring container shell
+docker exec -it capstoneproject-spring-backend-1 bash
+
+# Node container shell
+docker exec -it capstoneproject-node-backend-1 sh
+```
+
+### Troubleshooting
+
+**Spring fails to connect to MySQL:**  
+MySQL takes 20–30 seconds to initialise. If Spring starts before the health check passes, restart it:
+```bash
+docker compose restart spring-backend
+```
+
+**Port already in use:**
+```powershell
+# Windows — find what is using a port
+netstat -ano | findstr :8080
+```
+Ensure ports `3306`, `8080`, `5000`, and `5173` are free before running Compose.
+
+---
+
 ## Service Endpoints Summary
 
-| Service | Base URL | Prefix |
+| Service | URL | Prefix |
 |---|---|---|
 | Spring Boot API | http://localhost:8080 | `/api` |
 | Node Mail Service | http://localhost:5000 | `/api/email` |

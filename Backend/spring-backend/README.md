@@ -44,6 +44,18 @@ mysql --version  # MySQL 8+
 
 ## Configuration
 
+A `.env.example` is included. For local development, copy it and update any values you want to override:
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+
+**Mac / Linux:**
+```bash
+cp .env.example .env
+```
+
 Default values are set in `src/main/resources/application.properties`.  
 Override any property via environment variables:
 
@@ -171,6 +183,25 @@ Tokens are returned by `/api/auth/login`. Default expiry: 24 hours.
 |---|---|
 | `USER` | Own profile, browse events, book/cancel bookings, view own orders |
 | `ADMIN` | All USER access + create/edit/delete events, manage all users, view all attendees |
+
+---
+
+## Docker
+
+This service is included in the root `docker-compose.yml`. Environment variables are passed directly in the Compose file — no `.env` is required for Docker.
+
+```bash
+# From project root — start only this service (and its MySQL dependency)
+docker compose up -d spring-backend
+
+# View logs
+docker compose logs -f spring-backend
+
+# Rebuild after code changes
+docker compose up -d --build spring-backend
+```
+
+> Spring depends on the MySQL health check in Compose. If it fails to start, wait 30 seconds and run `docker compose restart spring-backend`.
 
 ---
 
