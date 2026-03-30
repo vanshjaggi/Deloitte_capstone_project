@@ -10,4 +10,10 @@ public class EventResponse {
     private String name;
     private String location;
     private String date;
+    private int capacity;
+    private int attendeeCount;
+    private String description;
+    private String imageLink;
+    private boolean active;
+    private String createdByEmail;
 }
