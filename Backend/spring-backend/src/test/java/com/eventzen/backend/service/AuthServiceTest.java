@@ -45,6 +45,7 @@ class AuthServiceTest {
     private AuthService authService;
 
     @BeforeEach
+    @SuppressWarnings("unused")
     void setUp() {
         authService = new AuthService(userRepository, passwordEncoder, jwtUtil);
         ReflectionTestUtils.setField(authService, "emailServiceUrl", "http://node-backend:5000");
@@ -61,7 +62,7 @@ class AuthServiceTest {
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.empty());
         when(passwordEncoder.encode("password123")).thenReturn("encoded-password");
 
-        try (MockedConstruction<RestTemplate> ignored = mockConstruction(
+        try (@SuppressWarnings("unused") MockedConstruction<RestTemplate> ignored = mockConstruction(
                 RestTemplate.class,
                 (mock, context) -> when(mock.postForObject(
                         eq("http://node-backend:5000/api/email/send"),
