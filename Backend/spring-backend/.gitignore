@@ -31,3 +31,19 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Build artifacts
+application.properties
+**/application.properties
+*.env
+*.log
+secrets/
+credentials/
+*.jks
+*.p12
+*.keystore
+
+# Backup files
+*.bak
+*.tmp
+
