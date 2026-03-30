@@ -52,6 +52,11 @@ export default function Login() {
         <p style={styles.eyebrow}>Welcome back</p>
         <h2 style={styles.title}>Login</h2>
         <p style={styles.copy}>Access your dashboard, bookings, and event controls from one place.</p>
+        <div style={styles.demoBox}>
+          <p style={styles.demoTitle}>Default accounts</p>
+          <p style={styles.demoLine}><strong>Admin:</strong> admin@eventzen.com / admin123</p>
+          <p style={styles.demoLine}><strong>User:</strong> user@eventzen.com / user123</p>
+        </div>
         {error && <div style={styles.error}>{error}</div>}
         <form onSubmit={handleSubmit}>
           <input
@@ -117,6 +122,24 @@ const styles = {
   copy: {
     margin: "0 0 1.1rem",
     color: "#586575",
+  },
+  demoBox: {
+    border: "1px dashed #cfd9e5",
+    borderRadius: "12px",
+    padding: "0.75rem 0.85rem",
+    marginBottom: "1rem",
+    backgroundColor: "#f7fbff",
+  },
+  demoTitle: {
+    margin: "0 0 0.35rem",
+    fontWeight: 700,
+    color: "#22313f",
+    fontSize: "0.9rem",
+  },
+  demoLine: {
+    margin: "0.2rem 0",
+    color: "#4f5d6c",
+    fontSize: "0.9rem",
   },
   input: {
     width: "100%",
