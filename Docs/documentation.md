@@ -181,6 +181,13 @@ attendee.event_id -> event.id
 event.created_by_email -> user.email (logical reference)
 ```
 
+### ER relationship summary
+
+- One User -> Many Events (logical relationship through `event.created_by_email`, currently not enforced as a DB foreign key)
+- One Event -> Many Attendees (`attendee.event_id` points to one event)
+- One Attendee -> One Event (each attendee row belongs to exactly one event)
+- One User -> Many Attendee rows (logical via `attendee.email`, not enforced with `user_id`)
+
 ### Roles
 
 `user.role`: `ADMIN`, `USER`
