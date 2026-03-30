@@ -11,6 +11,7 @@ import SignUp from "./pages/SignUp";
 import Events from "./pages/Events";
 import EventDetails from "./pages/EventDetails";
 import CreateEvent from "./pages/CreateEvent";
+import Checkout from "./pages/Checkout";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import MyOrders from "./pages/MyOrders";
@@ -41,6 +42,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <CreateEvent />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/checkout/:id"
+                element={
+                  <ProtectedRoute>
+                    <Checkout />
                   </ProtectedRoute>
                 }
               />

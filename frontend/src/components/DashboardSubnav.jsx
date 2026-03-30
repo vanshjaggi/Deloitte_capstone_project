@@ -1,9 +1,11 @@
 import { useContext } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
+import { NotificationContext } from "../context/NotificationContext";
 
 export default function DashboardSubnav() {
   const { user } = useContext(AuthContext);
+  const { unreadCount } = useContext(NotificationContext);
   const location = useLocation();
 
   if (!user) {
@@ -24,6 +26,10 @@ export default function DashboardSubnav() {
         </Link>
         <Link to="/my-orders" style={{ ...styles.link, ...(location.pathname === "/my-orders" ? styles.linkActive : {}) }}>
           Your Bookings
+        </Link>
+        <Link to="/notifications" style={{ ...styles.link, ...(location.pathname === "/notifications" ? styles.linkActive : {}) }}>
+          Inbox
+          {unreadCount > 0 && <span style={styles.badge}>{unreadCount}</span>}
         </Link>
         <Link to="/profile" style={{ ...styles.link, ...(location.pathname === "/profile" ? styles.linkActive : {}) }}>
           Profile
@@ -60,6 +66,9 @@ const styles = {
     flexWrap: "wrap",
   },
   link: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.45rem",
     textDecoration: "none",
     color: "#22313f",
     backgroundColor: "#e9eef5",
@@ -72,5 +81,18 @@ const styles = {
     backgroundColor: "#22313f",
     color: "#fff",
     borderColor: "#22313f",
+  },
+  badge: {
+    minWidth: "1.35rem",
+    height: "1.35rem",
+    borderRadius: "999px",
+    backgroundColor: "#b83636",
+    color: "#fff",
+    fontSize: "0.75rem",
+    fontWeight: 700,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "0 0.3rem",
   },
 };

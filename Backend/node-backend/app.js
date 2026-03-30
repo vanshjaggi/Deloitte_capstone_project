@@ -12,7 +12,7 @@ app.use(express.json());
 app.use('/api/email', emailRoutes);
 
 app.get('/', (req, res) => {
-    res.send('Node Notification Service Running 🚀');
+    res.send('up');
 });
 
 const PORT = process.env.PORT || 5000;

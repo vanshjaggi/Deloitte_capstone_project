@@ -40,7 +40,6 @@ export default function AdminReports({ embedded = false }) {
     }
   };
 
-  // Only allow admins to view this page
   if (user?.role !== "ADMIN") {
     return (
       <div style={embedded ? undefined : styles.container}>

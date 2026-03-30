@@ -34,9 +34,7 @@ public class AuthService {
     private String emailServiceUrl;
 
     public void register(RegisterRequest request) {
-        log.info("Registering user with email: {}", request.getEmail());
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            log.warn("Registration failed: Email already exists: {}", request.getEmail());
             throw new BadRequestException("Email already registered");
         }
 
@@ -48,7 +46,6 @@ public class AuthService {
         user.setRole("USER");
 
         userRepository.save(user);
-        log.info("User registered successfully: {}", user.getEmail());
 
         try {
             RestTemplate restTemplate = new RestTemplate();
@@ -64,27 +61,20 @@ public class AuthService {
 
             HttpEntity<Map<String, String>> requestEntity = new HttpEntity<>(body, headers);
             restTemplate.postForObject(url, requestEntity, String.class);
-            log.info("Welcome email sent to: {}", user.getEmail());
         } catch (RestClientException e) {
-            log.error("Email service failed for user {}: {}", user.getEmail(), e.getMessage());
+            log.warn("Welcome email failed for {}: {}", user.getEmail(), e.getMessage());
         }
     }
 
     public AuthResponse login(LoginRequest request) {
-        log.info("Login attempt for email: {}", request.getEmail());
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> {
-                    log.warn("Login failed: User not found: {}", request.getEmail());
-                    return new BadRequestException("Invalid credentials");
-                });
+                .orElseThrow(() -> new BadRequestException("Invalid credentials"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            log.warn("Login failed: Invalid password for user: {}", request.getEmail());
             throw new BadRequestException("Invalid credentials");
         }
 
         String token = jwtUtil.generateToken(user.getEmail());
-        log.info("Login successful for user: {}", user.getEmail());
         return new AuthResponse(token);
     }
 }

@@ -36,7 +36,6 @@ public class AttendeeService {
     private String emailServiceUrl;
 
     public AttendeeResponse create(AttendeeRequest req) {
-        log.info("Registering attendee: {} for event ID: {}", req.getEmail(), req.getEventId());
         Event event = eventRepository.findById(req.getEventId())
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
 
@@ -44,15 +43,12 @@ public class AttendeeService {
             throw new BadRequestException("Event owner cannot attend their own event");
         }
 
-        // Business logic: Check capacity
         if (event.getAttendees() != null && event.getAttendees().size() >= event.getCapacity()) {
-            log.warn("Event {} is full (capacity: {}), cannot register attendee: {}", event.getId(), event.getCapacity(), req.getEmail());
+            log.warn("Event {} is full, cannot register {}", event.getId(), req.getEmail());
             throw new BadRequestException("Event is full");
         }
 
-        // Business logic: Prevent duplicate registration
         if (attendeeRepository.existsByEmailAndEvent(req.getEmail(), event)) {
-            log.warn("Duplicate registration attempt for email: {} and event: {}", req.getEmail(), event.getId());
             throw new BadRequestException("Already registered for this event");
         }
 
@@ -62,9 +58,7 @@ public class AttendeeService {
         attendee.setEvent(event);
 
         Attendee saved = attendeeRepository.save(attendee);
-        log.info("Attendee registered successfully with ID: {}", saved.getId());
 
-        // Send confirmation email
         sendConfirmationEmail(saved);
 
         return mapToResponse(saved);

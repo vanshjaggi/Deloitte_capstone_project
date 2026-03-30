@@ -45,23 +45,16 @@ public class EventService {
     private String emailServiceUrl;
 
     public List<EventResponse> getAll() {
-        log.info("Fetching all events");
-        List<EventResponse> events = eventRepository.findAll()
+        return eventRepository.findAll()
                 .stream()
                 .map(this::applyDefaults)
                 .map(this::mapToResponse)
                 .toList();
-        log.info("Found {} events", events.size());
-        return events;
     }
 
     public Page<EventResponse> getAllPaginated(int page, int size) {
-        log.info("Fetching events with pagination - page: {}, size: {}", page, size);
         Pageable pageable = PageRequest.of(page, size);
-        Page<Event> eventPage = eventRepository.findAll(pageable);
-        Page<EventResponse> responsePage = eventPage.map(this::applyDefaults).map(this::mapToResponse);
-        log.info("Found {} events on page {} of {}", responsePage.getNumberOfElements(), page, responsePage.getTotalPages());
-        return responsePage;
+        return eventRepository.findAll(pageable).map(this::applyDefaults).map(this::mapToResponse);
     }
 
     public EventResponse create(EventRequest request, String creatorEmail) {
@@ -79,9 +72,8 @@ public class EventService {
         event.setCreatedByEmail(creator.getEmail());
         event.setActive(true);
         Event saved = eventRepository.save(event);
-        log.info("Event created with ID: {}", saved.getId());
+        log.info("Event created: {} (id={})", saved.getName(), saved.getId());
 
-        // Send notification email
         sendEventNotification(saved);
 
         return mapToResponse(saved);
@@ -93,7 +85,7 @@ public class EventService {
             String url = emailServiceUrl + "/api/email/send";
 
             Map<String, String> body = new HashMap<>();
-            body.put("email", "admin@eventzen.com"); // Or get from config
+            body.put("email", "admin@eventzen.com");
             body.put("subject", "New Event Created: " + event.getName());
             body.put("message", "A new event '" + event.getName() + "' has been created for " + event.getDate() + " at " + event.getLocation());
 
@@ -131,7 +123,6 @@ public class EventService {
     }
 
     public EventResponse getById(Long id) {
-        log.info("Fetching event with ID: {}", id);
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found with id " + id));
         return mapToResponse(applyDefaults(event));
@@ -160,22 +151,18 @@ public class EventService {
     }
 
     public void joinEvent(String userEmail, Long eventId) {
-        log.info("User {} joining event {}", userEmail, eventId);
         attendeeService.joinEvent(userEmail, "", eventId);
     }
 
     public void leaveEvent(String userEmail, Long eventId) {
-        log.info("User {} leaving event {}", userEmail, eventId);
         attendeeService.leaveEvent(userEmail, eventId);
     }
 
     public void delete(Long id) {
-        log.info("Deleting event with ID: {}", id);
         if (!eventRepository.existsById(id)) {
             throw new ResourceNotFoundException("Event not found with id " + id);
         }
         eventRepository.deleteById(id);
-        log.info("Event deleted with ID: {}", id);
     }
 
     public List<EventResponse> getEventsByLocation(String location) {

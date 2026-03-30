@@ -1,6 +1,8 @@
 import { useContext, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import * as api from "../services/springApi";
 import { FlashContext } from "../context/FlashContext";
+import { NotificationContext } from "../context/NotificationContext";
 import { formatEventDate, formatVacancyText, getVacancyStats } from "../utils/eventDisplay";
 
 export default function MyOrders() {
@@ -8,6 +10,7 @@ export default function MyOrders() {
   const [loading, setLoading] = useState(true);
   const [leavingEventId, setLeavingEventId] = useState(null);
   const { addFlash } = useContext(FlashContext);
+  const { addNotification } = useContext(NotificationContext);
 
   useEffect(() => {
     fetchOrders();
@@ -43,6 +46,12 @@ export default function MyOrders() {
     setLeavingEventId(order.eventId);
     try {
       await api.leaveEvent(order.eventId);
+      addNotification({
+        type: "info",
+        title: "Booking removed",
+        message: `You opted out of ${order.eventName || order.event?.name || "an event"}.`,
+        link: "/my-orders",
+      });
       addFlash("You have opted out of the event.", "success");
       await fetchOrders();
     } catch (err) {
@@ -62,9 +71,14 @@ export default function MyOrders() {
           <h1 style={styles.title}>Bookings you can still manage</h1>
           <p style={styles.copy}>Review what you joined, keep track of dates, and opt out when your plans change.</p>
         </div>
+        <Link to="/notifications" style={styles.inboxLink}>Open inbox</Link>
       </section>
       {orders.length === 0 ? (
-        <div style={styles.emptyState}>No registrations found.</div>
+        <div style={styles.emptyState}>
+          <p style={styles.emptyTitle}>No bookings yet.</p>
+          <p style={styles.emptyCopy}>Once you confirm a seat from checkout, it will show up here with the event details.</p>
+          <Link to="/events" style={styles.emptyAction}>Browse events</Link>
+        </div>
       ) : (
         <div style={styles.ordersGrid}>
           {orders.map((order) => (
@@ -73,7 +87,7 @@ export default function MyOrders() {
                 <span style={styles.statusBadge}>Booked</span>
               </div>
               <h3 style={styles.cardTitle}>{order.eventName || order.event?.name || "Event"}</h3>
-              <p style={styles.meta}>Registration ID: {order.id}</p>
+              <p style={styles.meta}>Booking ID: {order.id}</p>
               <p style={styles.meta}>Email: {order.email}</p>
               {order.event && (
                 <>
@@ -124,6 +138,11 @@ const styles = {
     borderRadius: "24px",
     background: "linear-gradient(135deg, #eef5ff 0%, #f8efe4 100%)",
     border: "1px solid #d9e3ef",
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "1rem",
+    alignItems: "flex-end",
+    flexWrap: "wrap",
   },
   eyebrow: {
     margin: "0 0 0.35rem",
@@ -141,6 +160,14 @@ const styles = {
   copy: {
     margin: 0,
     color: "#586575",
+  },
+  inboxLink: {
+    textDecoration: "none",
+    padding: "0.75rem 1rem",
+    borderRadius: "14px",
+    backgroundColor: "#22313f",
+    color: "#fff",
+    fontWeight: 700,
   },
   ordersGrid: {
     display: "grid",
@@ -228,5 +255,23 @@ const styles = {
     backgroundColor: "#fff",
     padding: "1.3rem",
     color: "#5d6a79",
+  },
+  emptyTitle: {
+    margin: "0 0 0.35rem",
+    fontSize: "1.1rem",
+    color: "#22313f",
+    fontWeight: 700,
+  },
+  emptyCopy: {
+    margin: "0 0 1rem",
+  },
+  emptyAction: {
+    display: "inline-flex",
+    padding: "0.75rem 1rem",
+    borderRadius: "12px",
+    backgroundColor: "#22313f",
+    color: "#fff",
+    textDecoration: "none",
+    fontWeight: 700,
   },
 };

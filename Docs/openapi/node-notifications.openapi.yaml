@@ -1,0 +1,106 @@
+openapi: 3.0.3
+info:
+  title: EventZen Mail Service API
+  version: 1.0.0
+  description: |
+    Lightweight API for the Node mailer that sits beside the Spring backend.
+    It is used for welcome mail, booking confirmations, owner-sent invites,
+    and reminder messages sent from the event detail screen.
+servers:
+  - url: http://localhost:5000
+    description: Local Node service
+tags:
+  - name: Service
+    description: Basic service checks
+  - name: Mail
+    description: Email delivery endpoint used by the app
+paths:
+  /:
+    get:
+      tags: [Service]
+      operationId: healthCheck
+      summary: Quick service check
+      description: Returns a short plain-text body so Docker and local checks can verify the service is up.
+      responses:
+        '200':
+          description: Service responded
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: up
+
+  /api/email/send:
+    post:
+      tags: [Mail]
+      operationId: sendMail
+      summary: Send one email
+      description: Used by Spring for welcome and booking-confirmation mail, and by the frontend owner/admin tools for invitations and reminders.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMailRequest'
+            example:
+              email: user@example.com
+              subject: Welcome!
+              message: Thanks for registering.
+      responses:
+        '200':
+          description: Mail send was accepted by the transporter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendMailSuccess'
+              example:
+                success: true
+                message: Email sent successfully
+        '500':
+          description: Mail transport failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendMailError'
+              example:
+                success: false
+                message: Email failed
+                error: Invalid login
+
+components:
+  schemas:
+    SendMailRequest:
+      type: object
+      required: [email, subject, message]
+      properties:
+        email:
+          type: string
+          format: email
+        subject:
+          type: string
+        message:
+          type: string
+
+    SendMailSuccess:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Email sent successfully
+
+    SendMailError:
+      type: object
+      required: [success, message, error]
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Email failed
+        error:
+          type: string

@@ -1,0 +1,987 @@
+openapi: 3.0.3
+info:
+  title: EventZen API
+  version: 1.0.0
+  description: |
+    OpenAPI description for the current Spring Boot backend used by EventZen.
+    This service handles authentication, users, events, attendee registration,
+    and the booking flow used by the frontend checkout screen.
+    All routes below are served under /api.
+servers:
+  - url: http://localhost:8080/api
+    description: Local Spring Boot server
+tags:
+  - name: Auth
+    description: Account creation and login
+  - name: Users
+    description: User lookup and role updates
+  - name: Events
+    description: Event listing, creation, management, and analytics
+  - name: Attendees
+    description: Event signups and attendee views
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Create a user account
+      description: Registers a new user with the default USER role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              firstName: Aisha
+              lastName: Khan
+              email: aisha@example.com
+              password: pass1234
+      responses:
+        '200':
+          description: Registration completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyApiResponse'
+              example:
+                success: true
+                message: User registered successfully
+                data: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Sign in and get a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: admin@eventzen.com
+              password: admin123
+      responses:
+        '200':
+          description: Login succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthApiResponse'
+              example:
+                success: true
+                message: Login successful
+                data:
+                  token: eyJhbGciOiJIUzI1NiJ9.sample.token
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /users:
+    get:
+      tags: [Users]
+      operationId: getUsers
+      summary: List all users
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User list returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/me:
+    get:
+      tags: [Users]
+      operationId: getCurrentUser
+      summary: Fetch the signed-in user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/{id}:
+    get:
+      tags: [Users]
+      operationId: getUserById
+      summary: Fetch one user by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: User payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Users]
+      operationId: updateUser
+      summary: Update a user record
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Users]
+      operationId: deleteUser
+      summary: Remove a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: User deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyApiResponse'
+              example:
+                success: true
+                message: User deleted successfully
+                data: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{id}/role:
+    put:
+      tags: [Users]
+      operationId: updateUserRole
+      summary: Change a user's role
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdateRequest'
+            example:
+              role: ADMIN
+      responses:
+        '200':
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events:
+    get:
+      tags: [Events]
+      operationId: getEvents
+      summary: Return every event in the system
+      responses:
+        '200':
+          description: Event list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListApiResponse'
+
+  /events/paginated:
+    get:
+      tags: [Events]
+      operationId: getEventsPaginated
+      summary: Return events page by page
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - in: query
+          name: size
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+      responses:
+        '200':
+          description: Page result from Spring Data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventApiResponse'
+
+  /events/{id}:
+    get:
+      tags: [Events]
+      operationId: getEventById
+      summary: Return one event
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Event payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventApiResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Events]
+      operationId: updateEvent
+      summary: Update an event
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventRequest'
+      responses:
+        '200':
+          description: Event updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Events]
+      operationId: deleteEvent
+      summary: Delete an event
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Event deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyApiResponse'
+              example:
+                success: true
+                message: Event deleted successfully
+                data: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/create:
+    post:
+      tags: [Events]
+      operationId: createEvent
+      summary: Create a new event
+      description: Requires a logged-in user. The event owner is taken from the JWT principal and becomes the organizer shown in the dashboard and attendee tools.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventRequest'
+            example:
+              name: Design Meetup
+              location: Bangalore
+              date: '2026-05-11'
+              capacity: 120
+              description: Evening meetup for product and design teams.
+              imageLink: /event_image.svg
+      responses:
+        '200':
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /events/mine:
+    get:
+      tags: [Events]
+      operationId: getMyEvents
+      summary: List events created by the current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Owned events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /events/{id}/active:
+    patch:
+      tags: [Events]
+      operationId: setEventActive
+      summary: Mark an event active or inactive
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - in: query
+          name: active
+          required: true
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Event status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/{id}/join:
+    post:
+      tags: [Events]
+      operationId: joinEvent
+      summary: Confirm a booking for the logged-in user
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Join completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/{id}/leave:
+    post:
+      tags: [Events]
+      operationId: leaveEvent
+      summary: Cancel the current user's booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Leave completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/location/{location}:
+    get:
+      tags: [Events]
+      operationId: getEventsByLocation
+      summary: Filter events by location text
+      parameters:
+        - in: path
+          name: location
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListApiResponse'
+
+  /events/upcoming:
+    get:
+      tags: [Events]
+      operationId: getUpcomingEvents
+      summary: Return upcoming active events
+      responses:
+        '200':
+          description: Upcoming events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListApiResponse'
+
+  /events/analytics:
+    get:
+      tags: [Events]
+      operationId: getAnalytics
+      summary: Return simple event counts for the admin view
+      responses:
+        '200':
+          description: Analytics payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsApiResponse'
+
+  /attendees:
+    post:
+      tags: [Attendees]
+      operationId: createAttendee
+      summary: Register one attendee for an event
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendeeRequest'
+            example:
+              name: Priya Menon
+              email: priya@example.com
+              eventId: 3
+      responses:
+        '200':
+          description: Attendee saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendeeApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    get:
+      tags: [Attendees]
+      operationId: getAttendees
+      summary: List all attendees
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Attendee list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendeeListApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /attendees/me:
+    get:
+      tags: [Attendees]
+      operationId: getMyAttendees
+      summary: List the booking rows tied to the current email
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user's attendee rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendeeListApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /attendees/event/{eventId}:
+    get:
+      tags: [Attendees]
+      operationId: getEventAttendees
+      summary: List attendees for one event
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Event attendee list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendeeListApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /attendees/{id}:
+    get:
+      tags: [Attendees]
+      operationId: getAttendeeById
+      summary: Fetch one attendee row
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Attendee payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendeeApiResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Attendees]
+      operationId: deleteAttendee
+      summary: Remove an attendee row
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Attendee deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyApiResponse'
+              example:
+                success: true
+                message: Attendee deleted successfully
+                data: null
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdPath:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  responses:
+    BadRequest:
+      description: Validation or business-rule error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApiResponse'
+          example:
+            success: false
+            message: Invalid credentials
+            data: null
+    Unauthorized:
+      description: Missing or invalid bearer token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApiResponse'
+          example:
+            success: false
+            message: Unauthorized
+            data: null
+    NotFound:
+      description: Resource could not be found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApiResponse'
+          example:
+            success: false
+            message: Event not found with id 9
+            data: null
+
+  schemas:
+    EmptyApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          nullable: true
+
+    ErrorApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        data:
+          nullable: true
+
+    AuthApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AuthResponse'
+
+    UserApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/UserResponse'
+
+    UserListApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+
+    EventApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/EventResponse'
+
+    EventListApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventResponse'
+
+    PaginatedEventApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/EventPage'
+
+    AnalyticsApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AnalyticsResponse'
+
+    AttendeeApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AttendeeResponse'
+
+    AttendeeListApiResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttendeeResponse'
+
+    RegisterRequest:
+      type: object
+      required: [firstName, lastName, email, password]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    UserRequest:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [ADMIN, USER]
+
+    RoleUpdateRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [ADMIN, USER]
+
+    EventRequest:
+      type: object
+      required: [name, location, date, capacity]
+      properties:
+        name:
+          type: string
+        location:
+          type: string
+        date:
+          type: string
+          description: Stored as yyyy-MM-dd in the current app
+          example: '2026-06-20'
+        capacity:
+          type: integer
+          minimum: 1
+        description:
+          type: string
+          nullable: true
+        imageLink:
+          type: string
+          nullable: true
+
+    AttendeeRequest:
+      type: object
+      required: [name, email, eventId]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        eventId:
+          type: integer
+          format: int64
+
+    AuthResponse:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+
+    UserResponse:
+      type: object
+      required: [id, firstName, lastName, email, role]
+      properties:
+        id:
+          type: integer
+          format: int64
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [ADMIN, USER]
+
+    EventResponse:
+      type: object
+      required: [id, name, location, date, capacity, attendeeCount, active, createdByEmail]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        location:
+          type: string
+        date:
+          type: string
+        capacity:
+          type: integer
+        attendeeCount:
+          type: integer
+        description:
+          type: string
+          nullable: true
+        imageLink:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+        createdByEmail:
+          type: string
+          format: email
+
+    AttendeeResponse:
+      type: object
+      required: [id, name, email, eventId, eventName]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        eventId:
+          type: integer
+          format: int64
+        eventName:
+          type: string
+
+    AnalyticsResponse:
+      type: object
+      required: [totalEvents, upcomingEvents, pastEvents]
+      properties:
+        totalEvents:
+          type: integer
+        upcomingEvents:
+          type: integer
+        pastEvents:
+          type: integer
+
+    EventPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventResponse'
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean
+        numberOfElements:
+          type: integer
+        empty:
+          type: boolean

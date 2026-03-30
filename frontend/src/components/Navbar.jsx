@@ -1,9 +1,11 @@
 import { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
+import { NotificationContext } from "../context/NotificationContext";
 
 export default function Navbar() {
   const { user, logout } = useContext(AuthContext);
+  const { unreadCount } = useContext(NotificationContext);
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -40,6 +42,10 @@ export default function Navbar() {
             <>
               <Link to="/dashboard" style={styles.link}>
                 Dashboard
+              </Link>
+              <Link to="/notifications" style={{ ...styles.link, ...styles.linkWithBadge }}>
+                Notifications
+                {unreadCount > 0 && <span style={styles.badge}>{unreadCount}</span>}
               </Link>
               <button onClick={handleLogout} style={{ ...styles.link, ...styles.logoutBtn }}>
                 Logout
@@ -132,6 +138,24 @@ const styles = {
     textDecoration: "none",
     cursor: "pointer",
     transition: "color 0.2s",
+  },
+  linkWithBadge: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.45rem",
+  },
+  badge: {
+    minWidth: "1.35rem",
+    height: "1.35rem",
+    borderRadius: "999px",
+    backgroundColor: "#f2c14e",
+    color: "#1f2b36",
+    fontSize: "0.75rem",
+    fontWeight: 700,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "0 0.3rem",
   },
   logoutBtn: {
     backgroundColor: "#e74c3c",

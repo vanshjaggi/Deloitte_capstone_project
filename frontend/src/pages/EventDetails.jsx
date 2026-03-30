@@ -1,8 +1,10 @@
 import { useEffect, useState, useContext } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import * as api from "../services/springApi";
+import { sendMail } from "../services/mailApi";
 import { AuthContext } from "../context/AuthContext";
 import { FlashContext } from "../context/FlashContext";
+import { NotificationContext } from "../context/NotificationContext";
 import { formatEventDate, formatVacancyText, getVacancyStats } from "../utils/eventDisplay";
 
 export default function EventDetails() {
@@ -14,8 +16,12 @@ export default function EventDetails() {
   const { addFlash } = useContext(FlashContext);
   const [attendees, setAttendees] = useState([]);
   const [attendeeError, setAttendeeError] = useState("");
-  const [joining, setJoining] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteNote, setInviteNote] = useState("");
+  const [sendingInvite, setSendingInvite] = useState(false);
+  const [sendingReminder, setSendingReminder] = useState(false);
   const navigate = useNavigate();
+  const { addNotification } = useContext(NotificationContext);
 
   useEffect(() => {
     fetchEvent();
@@ -48,17 +54,77 @@ export default function EventDetails() {
     }
   };
 
-  const handleJoin = async () => {
-    setJoining(true);
-    try {
-      await api.joinEvent(id);
-      addFlash("Successfully joined event!", "success");
-      fetchEvent();
-    } catch (err) {
-      addFlash(err.response?.data?.message || "Failed to join event", "error");
-    } finally {
-      setJoining(false);
+  const handleGoToCheckout = () => {
+    navigate(`/checkout/${id}`);
+  };
+
+  const handleSendInvite = async () => {
+    if (!inviteEmail.trim()) {
+      addFlash("Add an email address before sending the invite.", "error");
+      return;
     }
+
+    setSendingInvite(true);
+    try {
+      await sendMail({
+        email: inviteEmail.trim(),
+        subject: `Invitation: ${event.name}`,
+        message:
+          inviteNote.trim() ||
+          `You have been invited to ${event.name} on ${formatEventDate(event.date)} at ${event.location}. Open EventZen to book your spot.`,
+      });
+      addNotification({
+        type: "info",
+        title: "Invitation sent",
+        message: `An invite for ${event.name} was sent to ${inviteEmail.trim()}.`,
+        link: "/notifications",
+      });
+      addFlash("Invitation sent.", "success");
+      setInviteEmail("");
+      setInviteNote("");
+    } catch (err) {
+      addFlash(err.response?.data?.message || "Invite could not be sent.", "error");
+    } finally {
+      setSendingInvite(false);
+    }
+  };
+
+  const handleSendReminder = async () => {
+    if (attendees.length === 0) {
+      addFlash("There are no attendees to remind yet.", "error");
+      return;
+    }
+
+    setSendingReminder(true);
+    const results = await Promise.allSettled(
+      attendees.map((attendee) =>
+        sendMail({
+          email: attendee.email,
+          subject: `Reminder: ${event.name}`,
+          message: `Hi ${attendee.name}, this is a reminder for ${event.name} on ${formatEventDate(event.date)} at ${event.location}.`,
+        })
+      )
+    );
+
+    const sentCount = results.filter((result) => result.status === "fulfilled").length;
+    const failedCount = results.length - sentCount;
+
+    if (sentCount > 0) {
+      addNotification({
+        type: "success",
+        title: "Reminder batch sent",
+        message: `${sentCount} attendee${sentCount === 1 ? "" : "s"} were emailed for ${event.name}.`,
+        link: "/notifications",
+      });
+    }
+
+    addFlash(
+      failedCount === 0
+        ? `Reminder sent to ${sentCount} attendee${sentCount === 1 ? "" : "s"}.`
+        : `Reminder sent to ${sentCount}. ${failedCount} could not be delivered.`,
+      failedCount === 0 ? "success" : "error"
+    );
+    setSendingReminder(false);
   };
 
   if (loading) return <div style={{ padding: "2rem", textAlign: "center" }}>Loading...</div>;
@@ -108,16 +174,55 @@ export default function EventDetails() {
         </div>
         <p><strong>Description:</strong> {event.description}</p>
       </div>
+      {!user && (
+        <div style={styles.guestPanel}>
+          <p style={styles.guestCopy}>Sign in first if you want to book a seat and receive updates for this event.</p>
+          <button onClick={() => navigate("/login")} style={styles.button}>
+            Sign in to book
+          </button>
+        </div>
+      )}
       {user && !isOwner && (
-        <button onClick={handleJoin} style={styles.button} disabled={joining}>
-          {joining ? "Processing..." : "Join Event"}
-        </button>
+        <div style={styles.actionRow}>
+          <button onClick={handleGoToCheckout} style={styles.button}>
+            Continue to checkout
+          </button>
+          <button onClick={() => navigate("/my-orders")} style={styles.secondaryActionBtn}>
+            View my bookings
+          </button>
+        </div>
       )}
       {user && isOwner && <p style={styles.ownerNote}>You are the owner of this event and cannot join it.</p>}
 
       {canViewAttendees && (
         <div style={styles.attendeesBox}>
-          <h3>Attendees</h3>
+          <div style={styles.attendeesHeader}>
+            <div>
+              <h3 style={styles.attendeesTitle}>Attendees</h3>
+              <p style={styles.attendeesCopy}>Use this space to invite someone new or remind everyone who already booked.</p>
+            </div>
+            <button style={styles.reminderBtn} onClick={handleSendReminder} disabled={sendingReminder || attendees.length === 0}>
+              {sendingReminder ? "Sending..." : "Send reminder"}
+            </button>
+          </div>
+          <div style={styles.invitePanel}>
+            <input
+              type="email"
+              value={inviteEmail}
+              onChange={(eventTarget) => setInviteEmail(eventTarget.target.value)}
+              placeholder="guest@example.com"
+              style={styles.inviteInput}
+            />
+            <textarea
+              value={inviteNote}
+              onChange={(eventTarget) => setInviteNote(eventTarget.target.value)}
+              placeholder="Optional note for the invite"
+              style={styles.inviteTextarea}
+            />
+            <button style={styles.inviteBtn} onClick={handleSendInvite} disabled={sendingInvite}>
+              {sendingInvite ? "Sending..." : "Send invite"}
+            </button>
+          </div>
           {attendeeError && <p style={styles.error}>{attendeeError}</p>}
           {attendees.length === 0 ? (
             <p>No attendees yet.</p>
@@ -192,6 +297,21 @@ const styles = {
     marginRight: "1rem",
     fontWeight: 700,
   },
+  actionRow: {
+    display: "flex",
+    gap: "0.8rem",
+    flexWrap: "wrap",
+    marginBottom: "1rem",
+  },
+  secondaryActionBtn: {
+    padding: "0.8rem 1.5rem",
+    backgroundColor: "#fff",
+    color: "#22313f",
+    border: "1px solid #d5dee8",
+    borderRadius: "12px",
+    cursor: "pointer",
+    fontWeight: 700,
+  },
   backBtn: {
     padding: "0.8rem 1.5rem",
     backgroundColor: "#fff",
@@ -208,12 +328,78 @@ const styles = {
     borderRadius: "12px",
     marginBottom: "1rem",
   },
+  guestPanel: {
+    marginBottom: "1rem",
+    padding: "1rem",
+    borderRadius: "16px",
+    backgroundColor: "#fff7ee",
+    border: "1px solid #eed9c4",
+  },
+  guestCopy: {
+    margin: "0 0 0.8rem",
+    color: "#5f5a53",
+  },
   attendeesBox: {
     marginBottom: "1.4rem",
     background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
     padding: "1rem",
     borderRadius: "18px",
     border: "1px solid #dde6ef",
+  },
+  attendeesHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "1rem",
+    alignItems: "flex-start",
+    flexWrap: "wrap",
+    marginBottom: "1rem",
+  },
+  attendeesTitle: {
+    margin: 0,
+  },
+  attendeesCopy: {
+    margin: "0.35rem 0 0",
+    color: "#5a6776",
+  },
+  invitePanel: {
+    display: "grid",
+    gridTemplateColumns: "minmax(220px, 1fr) minmax(220px, 1.2fr) auto",
+    gap: "0.8rem",
+    marginBottom: "1rem",
+    alignItems: "start",
+  },
+  inviteInput: {
+    border: "1px solid #ccd7e2",
+    borderRadius: "12px",
+    padding: "0.8rem 0.85rem",
+    fontSize: "0.96rem",
+  },
+  inviteTextarea: {
+    minHeight: "46px",
+    border: "1px solid #ccd7e2",
+    borderRadius: "12px",
+    padding: "0.8rem 0.85rem",
+    fontSize: "0.96rem",
+    resize: "vertical",
+    fontFamily: "inherit",
+  },
+  inviteBtn: {
+    padding: "0.85rem 1rem",
+    border: "none",
+    borderRadius: "12px",
+    backgroundColor: "#8c5b2d",
+    color: "#fff",
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  reminderBtn: {
+    padding: "0.78rem 1rem",
+    borderRadius: "12px",
+    border: "1px solid #d5dee8",
+    backgroundColor: "#fff",
+    color: "#22313f",
+    fontWeight: 700,
+    cursor: "pointer",
   },
   attendeeItem: {
     padding: "0.5rem 0",

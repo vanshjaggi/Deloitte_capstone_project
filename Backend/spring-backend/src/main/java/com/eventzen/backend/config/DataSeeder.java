@@ -19,7 +19,7 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
         seedUserIfMissing("Admin", "User", "admin@eventzen.com", "admin123", "ADMIN");
-        seedUserIfMissing("Normal", "User", "user@eventzen.com", "user123", "USER");
+        seedUserIfMissing("Demo", "User", "user@eventzen.com", "user123", "USER");
     }
 
     private void seedUserIfMissing(String firstName, String lastName, String email, String rawPassword, String role) {

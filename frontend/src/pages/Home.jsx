@@ -27,7 +27,7 @@ export default function Home() {
           openSpots,
         });
       } catch {
-        // Keep fallback zeros if analytics loading fails.
+        // stats default to 0 on failure
       }
     };
 

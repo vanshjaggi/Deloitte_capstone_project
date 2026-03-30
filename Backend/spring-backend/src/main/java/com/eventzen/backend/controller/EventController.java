@@ -77,7 +77,6 @@ public class EventController {
 
     @PostMapping("/{id}/join")
     public ResponseEntity<ApiResponse<String>> joinEvent(@PathVariable Long id, java.security.Principal principal) {
-        // Using email from authenticated principal
         eventService.joinEvent(principal.getName(), id);
         return ResponseEntity.ok(new ApiResponse<>(true, "Joined event successfully", null));
     }
